@@ -24,7 +24,9 @@
 <nav class="job-bar" aria-label="Search history">
   <div class="job-tabs">
     <a {% if selected_run %}aria-current="page"{% endif %} href="{% url 'discovery:list' %}">Search results</a>
-    <a {% if not selected_run %}aria-current="page"{% endif %} href="?scope=all">All collected jobs</a>
+    <a {% if not selected_run and not show %}aria-current="page"{% endif %} href="?scope=all">All collected jobs</a>
+    <a {% if show == 'archived' %}aria-current="page"{% endif %} href="?scope=all&amp;show=archived">Archived</a>
+    <a {% if show == 'removed' %}aria-current="page"{% endif %} href="?scope=all&amp;show=removed">Removed</a>
   </div>
   {% if recent_runs %}
   <form method="get" class="job-bar">
@@ -36,6 +38,7 @@
 </nav>
 <form method="get" id="job-filters" class="panel">
   {% if selected_run %}<input type="hidden" name="run" value="{{ selected_run.pk }}">{% else %}<input type="hidden" name="scope" value="all">{% endif %}
+  {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
   <div class="job-grid">
     {% for field in filter_form.visible_fields|slice:":6" %}<div>{{ field.label_tag }}{{ field }}</div>{% endfor %}
   </div>
@@ -53,9 +56,10 @@
   <div class="job-bar">
     <small>Filters search collected jobs locally. All keywords must match. Use quotes for a phrase.</small>
     <div><noscript><button>Apply filters</button></noscript>
-    <a href="{% if selected_run %}?run={{ selected_run.pk }}{% else %}?scope=all{% endif %}">Clear filters</a></div>
+    <a href="{% if selected_run %}?run={{ selected_run.pk }}{% else %}?scope=all{% if show %}&amp;show={{ show }}{% endif %}{% endif %}">Clear filters</a></div>
   </div>
 </form>
 <p id="job-error" role="alert" hidden></p>
 <div id="job-results">{% include 'discovery/results.html' %}</div>
+<div id="job-notice" hidden><span role="status"></span> <button type="button" class="secondary" id="notice-undo" data-url="{% url 'discovery:bulk' %}">Undo</button> <button type="button" class="secondary" id="notice-close" aria-label="Dismiss">×</button></div>
 {% endblock %}

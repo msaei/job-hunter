@@ -15,6 +15,11 @@ class Profile(models.Model):
 
 
 class Posting(models.Model):
+    class Disposition(models.TextChoices):
+        ACTIVE = '', 'Active'
+        ARCHIVED = 'archived', 'Archived'
+        REMOVED = 'removed', 'Removed'
+
     provider_id = models.CharField(max_length=1000, unique=True)
     company = models.CharField(max_length=200)
     role = models.CharField(max_length=200)
@@ -29,6 +34,9 @@ class Posting(models.Model):
     posted_at = models.DateTimeField(null=True, blank=True)
     retrieved_at = models.DateTimeField(auto_now=True)
     content_hash = models.CharField(max_length=64)
+    # Hidden postings are kept, so later searches recognise them instead of adding them again.
+    disposition = models.CharField(max_length=20, choices=Disposition.choices,
+                                   default=Disposition.ACTIVE, blank=True, db_index=True)
     application = models.ForeignKey('applications.Application', null=True, blank=True,
                                     on_delete=models.SET_NULL, related_name='discovered_postings')
 

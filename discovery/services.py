@@ -130,6 +130,21 @@ def save_posting(posting_pk):
     return application
 
 
+@serialized_profile_write
+def save_postings(pks):
+    for pk in pks:
+        save_posting(pk)
+
+
+@serialized_profile_write
+def set_disposition(pks, disposition):
+    Posting.objects.filter(pk__in=pks).update(disposition=disposition)
+    if disposition == Posting.Disposition.REMOVED:
+        # Do not pay to score a job the user has rejected; a running request is left alone.
+        Run.objects.filter(kind='score', state=Run.State.QUEUED, postings__in=pks).update(
+            state=Run.State.CANCELLED, finished_at=timezone.now(), message='Job removed.')
+
+
 def expire_interrupted_runs():
     return Run.objects.filter(state=Run.State.RUNNING,
         heartbeat_at__lt=timezone.now() - timedelta(minutes=5)).update(
