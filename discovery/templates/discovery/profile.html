@@ -1,0 +1,25 @@
+{% extends 'applications/base.html' %}
+{% block content %}
+<h1>My profile</h1>
+<p>Review the facts used to match jobs to your skills and experience. Location and work preferences stay separate from your fit score.</p>
+{% if not openai_configured %}<p class="panel">AI extraction needs an OpenAI API key. You can enter and confirm your profile manually below.</p>{% endif %}
+<div class="panel">
+  <h2>Start from your résumé</h2>
+  <p class="muted">Extracted résumé text is sent to OpenAI to create a draft. The uploaded file is processed in memory and is not retained. Review the draft before confirming.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}<input type="hidden" name="action" value="extract">
+    {{ resume_form.as_p }}
+    <button type="submit">Extract draft profile</button>
+  </form>
+</div>
+<div class="panel">
+  <h2>{% if has_draft %}Review résumé draft{% else %}Skills and experience{% endif %}</h2>
+  {% if profile.confirmed %}<p class="muted">Confirmed profile version {{ profile.version }}. Changing skills or experience makes older scores stale.</p>{% else %}<p>Confirm your profile before requesting AI scores.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="confirm">
+    {{ form.as_p }}
+    <button type="submit">Confirm profile</button>
+  </form>
+  {% if has_draft %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="discard"><p><button type="submit">Discard draft</button> <span class="muted">Returns to your saved profile.</span></p></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'discovery/base.html' %}
+{% block content %}
+<h1>Settings</h1>
+<nav class="job-tabs"><a href="#scoring">AI scoring</a><a href="#sources">Job data sources</a></nav>
+<section class="panel" id="scoring">
+  <div class="job-bar"><h2>AI scoring</h2><span class="pill">{{ model }} · {% if ai_configured %}Key configured{% else %}Key missing{% endif %}</span></div>
+  <p>Today: {{ usage.calls }} of {{ daily_limit }} AI calls used{% if usage.failed %} ({{ usage.failed }} failed){% endif %} · {{ usage.input_tokens }} input / {{ usage.output_tokens }} output tokens. Includes résumé extraction. Change the limit with AI_DAILY_CALL_LIMIT in .env.</p>
+  <p>These instructions apply when you choose a job to score. Changing them or the weights marks scores from different settings as stale. No jobs are scored automatically.</p>
+  <form method="post">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {{ form.prompt.label_tag }}{{ form.prompt.errors }}{{ form.prompt }}
+    <p class="muted">The model rates each component out of 100. The app applies the weights below. They must add up to 100%.</p>
+    <div class="job-grid">
+      <div>{{ form.skills_weight.label_tag }}{{ form.skills_weight.errors }}{{ form.skills_weight }}</div>
+      <div>{{ form.experience_weight.label_tag }}{{ form.experience_weight.errors }}{{ form.experience_weight }}</div>
+    </div>
+    <details><summary>Fixed output and document rules</summary><p>{{ fixed_rules }}</p></details>
+    <div class="job-bar">
+      <button name="action" value="save">Save settings</button>
+      <button class="secondary" name="action" value="preview">Preview effective prompt</button>
+      <button class="secondary" name="action" value="restore" formnovalidate>Restore defaults</button>
+    </div>
+  </form>
+  {% if not form.errors %}
+  <details {% if preview_open %}open{% endif %}><summary>{% if preview_open %}Unsaved preview{% else %}Current system prompt{% endif %} · {{ preview.skills_weight }}% skills / {{ preview.experience_weight }}% experience</summary>
+    <p class="text">{{ preview.prompt }}</p>
+  </details>
+  {% endif %}
+</section>
+<section class="panel" id="sources">
+  <div class="job-bar"><h2>Job data sources</h2><span class="pill">{% if configured %}Key configured{% else %}Key missing{% endif %}</span></div>
+  <p><a href="https://www.openwebninja.com/api/jsearch">JSearch by OpenWeb Ninja</a> is the only service this app contacts for job listings. It returns jobs indexed by Google for Jobs, including links to publishers and employer sites.</p>
+  <p class="muted">These sites appeared in your collected results. Each job counts once per site and may appear on several sites. Open a job for the original and alternate links.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Publisher</th><th>Unique jobs</th><th>Last retrieved</th></tr></thead>
+    <tbody>{% for source in sources %}
+      <tr><td><a href="{% url 'discovery:list' %}?scope=all&amp;publisher={{ source.publisher|urlencode:'' }}">{{ source.publisher }}</a></td><td>{{ source.count }}</td><td>{{ source.latest|date:"M j, Y H:i T" }}</td></tr>
+    {% empty %}<tr><td colspan="3">No publishers yet. <a href="{% url 'discovery:list' %}">Find jobs</a> to see source coverage.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from pathlib import Path
 from uuid import uuid4
@@ -37,8 +37,32 @@ class Application(models.Model):
     def __str__(self):
         return f'{self.role} at {self.company}'
 
+    def save(self, *args, **kwargs):
+        """Save and record status changes. QuerySet.update() and bulk_create() bypass this."""
+        with transaction.atomic():
+            # Write before reading to avoid SQLite read-to-write lock upgrades.
+            stored = Application.objects.filter(pk=self.pk)
+            stored.update(status=models.F('status'))
+            before = stored.values_list('status', flat=True).first() or ''
+            super().save(*args, **kwargs)
+            # Query again: a new application has no primary key until it is saved.
+            after = Application.objects.values_list('status', flat=True).get(pk=self.pk)
+            if after != before:
+                self.status_changes.create(from_status=before, to_status=after)
+
     def get_absolute_url(self):
         return reverse('applications:detail', args=[self.pk])
+
+
+class StatusChange(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name='status_changes')
+    # Blank when the application was created.
+    from_status = models.CharField(max_length=20, choices=Application.Status.choices, blank=True)
+    to_status = models.CharField(max_length=20, choices=Application.Status.choices)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-changed_at', '-pk']
 
 
 class Attachment(models.Model):
@@ -57,3 +81,11 @@ class Attachment(models.Model):
 
     class Meta:
         ordering = ['-uploaded_at', '-pk']
+
+    @property
+    def size(self):
+        """File size in bytes, or None when the file is missing from media storage."""
+        try:
+            return self.file.size
+        except (OSError, ValueError):
+            return None

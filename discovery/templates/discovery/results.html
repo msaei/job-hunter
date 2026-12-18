@@ -1,0 +1,57 @@
+{% if refresh_choices %}
+<template id="new-choices">
+  <select>{% for value, label in filter_form.fields.publisher.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+  <datalist>{% for company in companies %}<option value="{{ company }}"></option>{% endfor %}</datalist>
+</template>
+{% endif %}
+{% if active_search %}
+<p data-pending data-search role="status">Search {{ active_search.get_state_display|lower }} · {{ active_search.total }} found. {% if active_search.state == 'queued' %}Waiting for the discovery worker.{% endif %}</p>
+{% if active_search.state == 'queued' %}<form method="post" action="{% url 'discovery:cancel' active_search.pk %}">{% csrf_token %}<button class="secondary">Cancel search</button></form>{% endif %}
+{% endif %}
+{% if selected_run %}
+<div class="job-bar">
+  <strong>{{ selected_run.parameters.query }} · {{ selected_run.parameters.location|default:selected_run.parameters.country }}</strong>
+  {% if selected_run.state == 'failed' or selected_run.state == 'cancelled' %}
+  <form method="post" action="{% url 'discovery:retry' selected_run.pk %}">{% csrf_token %}<button>Retry search</button></form>
+  {% endif %}
+</div>
+{% if selected_run.state == 'failed' or selected_run.state == 'cancelled' %}<p role="alert">{{ selected_run.message }}</p>{% endif %}
+{% endif %}
+{{ filter_form.errors }}
+<div class="job-bar">
+  <h2 aria-live="polite">{{ page_obj.paginator.count }} job{{ page_obj.paginator.count|pluralize }}</h2>
+  <div>{% for name, value in chips %}<span class="pill">{{ name }} · {{ value }}</span>{% endfor %}</div>
+</div>
+{% if page_obj %}
+<div class="panel job-table">
+<table>
+  <thead><tr><th>Role / company</th><th>Location / type</th><th>Source / posted</th><th>AI fit</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for posting in page_obj %}
+  {% url 'discovery:detail' posting.pk as detail_url %}
+  <tr>
+    <td><a class="job-title" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">{{ posting.role }}</a><br>{{ posting.company }}</td>
+    <td>{{ posting.location|default:'Unknown' }}<br><small>{{ posting.work_style|default:'Unknown'|title }} · {{ posting.employment_type|default:'Unknown' }}</small></td>
+    <td>{{ posting.publisher|default:'Unknown' }}{% for site in posting.sources.all %}{% if site.publisher != posting.publisher %}<br><small>{{ site.publisher }}</small>{% endif %}{% endfor %}<br>
+      {% if posting.posted_at %}<time title="{{ posting.posted_at|date:'M j, Y H:i T' }}" datetime="{{ posting.posted_at|date:'c' }}">{{ posting.posted_at|timesince }} ago</time>{% else %}<small>Unknown date</small>{% endif %}
+    </td>
+    <td>{% if posting.current_score != None %}
+      <a class="pill" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}#job-results" aria-label="View AI assessment for {{ posting.role }}">{{ posting.current_score }}/100</a>
+    {% else %}{% include 'discovery/score_button.html' %}{% endif %}</td>
+    <td><a href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">View details</a>
+      {% if posting.application_id %}<br><a href="{{ posting.application.get_absolute_url }}">View saved application</a>
+      {% else %}<form method="post" action="{% url 'discovery:save' posting.pk %}">{% csrf_token %}<button class="secondary" aria-label="Save {{ posting.role }} to applications">Save</button></form>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="panel">{% if chips %}No matches. Try clearing some filters.{% elif active_search %}Waiting for results…{% elif selected_run %}No jobs found. Try a broader search or a longer posting window.{% else %}Enter a role or keywords above to find jobs.{% endif %}</p>
+{% endif %}
+{% if page_obj.has_other_pages %}<nav class="job-bar" aria-label="Job result pages">
+{% if page_obj.has_previous %}<a href="?{{ filter_query }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+{% if page_obj.has_next %}<a href="?{{ filter_query }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+</nav>{% endif %}

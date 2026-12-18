@@ -11,6 +11,9 @@
   <dt>Follow-up date</dt><dd>{{ object.follow_up_on|default:'Not set' }}</dd>
   {% if object.job_url %}<dt>Job posting</dt><dd><a href="{{ object.job_url }}" rel="noreferrer">Open original posting</a></dd>{% endif %}
 </dl></div>
+<section class="panel"><h2>Status history</h2>
+  <ul>{% for change in object.status_changes.all %}<li>{% if change.from_status %}{{ change.get_from_status_display }} → {{ change.get_to_status_display }}{% else %}Added as {{ change.get_to_status_display }}{% endif %} <small>· {{ change.changed_at|date:'M j, Y, g:i a' }}</small></li>{% empty %}<li>No status changes recorded yet.</li>{% endfor %}</ul>
+</section>
 <section class="panel"><h2>Job description</h2><div class="text">{{ object.description|default:'No description saved.' }}</div></section>
 <section class="panel"><h2>Notes</h2><div class="text">{{ object.notes|default:'No notes yet.' }}</div></section>
 <section class="panel">
@@ -19,8 +22,10 @@
   {% for attachment in object.attachments.all %}
   <div class="panel">
     <strong>{{ attachment.get_kind_display }}</strong><br>
-    <a href="{% url 'applications:download_attachment' object.pk attachment.pk %}">{{ attachment.original_name }}</a>
-    <br><small>{{ attachment.file.size|filesizeformat }} · {{ attachment.uploaded_at|date:'M j, Y, g:i a' }}</small>
+    {% with size=attachment.size %}
+    {% if size is None %}{{ attachment.original_name }}{% else %}<a href="{% url 'applications:download_attachment' object.pk attachment.pk %}">{{ attachment.original_name }}</a>{% endif %}
+    <br><small>{% if size is None %}File missing{% else %}{{ size|filesizeformat }}{% endif %} · {{ attachment.uploaded_at|date:'M j, Y, g:i a' }}</small>
+    {% endwith %}
     <form method="post" action="{% url 'applications:remove_attachment' object.pk attachment.pk %}">
       {% csrf_token %}
       <p><label><input style="width:auto" type="checkbox" name="confirm" required> Permanently remove this file</label></p>

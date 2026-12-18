@@ -17,10 +17,15 @@
     .table-wrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 14px 10px; border-bottom: 1px solid #e3e9e5; }
     .text { white-space: pre-wrap; overflow-wrap: anywhere; } .errorlist { color: #ad2222; }
     dt { font-weight: 600; } dd { margin: 0 0 16px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    input[type="checkbox"] { width: auto; }
+    summary { cursor: pointer; }
+    @media (max-width: 640px) { body { padding: 16px; } header { align-items: flex-start; flex-direction: column; gap: 12px; } .panel { padding: 16px; } }
   </style>
+{% block head %}{% endblock %}
 </head>
 <body>
-  <header><a href="{% url 'applications:list' %}"><strong>Job Hunter</strong></a><span class="muted">Your application workspace</span></header>
+  <header><a href="{% url 'applications:list' %}"><strong>Job Hunter</strong></a><nav aria-label="Main navigation"><a href="{% url 'applications:list' %}">Applications</a> · <a href="{% url 'discovery:list' %}">Discover jobs</a> · <a href="{% url 'discovery:profile' %}">My profile</a> · <a href="{% url 'discovery:settings' %}">Settings</a></nav></header>
   <main>{% for message in messages %}<p class="panel" role="status">{{ message }}</p>{% endfor %}{% block content %}{% endblock %}</main>
 </body>
 </html>
