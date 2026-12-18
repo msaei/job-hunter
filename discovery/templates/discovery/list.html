@@ -58,4 +58,9 @@
 </form>
 <p id="job-error" role="alert" hidden></p>
 <div id="job-results">{% include 'discovery/results.html' %}</div>
+<dialog id="job-panel" aria-label="Job details">
+  <div class="panel-bar"><strong>Job details</strong><button type="button" class="secondary" id="panel-close" aria-label="Close job details">×</button></div>
+  <p id="panel-error" role="alert" hidden></p>
+  <div id="panel-body"></div>
+</dialog>
 {% endblock %}

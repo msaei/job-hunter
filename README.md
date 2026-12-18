@@ -57,7 +57,7 @@ Search results default to your latest search. Open a previous search or switch t
 
 Each **Score with AI** click queues only the selected job. You can queue several different jobs. Duplicate clicks reuse pending or current scores. New scores combine two independent ratings out of 100 using the weights in **Settings** (default 70% skills, 30% experience). Preview the full system prompt without making a model request. Changes to the scoring instructions or weights affect future requests, including retries. Jobs already queued use the settings and confirmed profile from the time of the click.
 
-Scores are estimates. View details for evidence, gaps, and previous assessments. A different profile version, job title or description, model, or scoring configuration makes a score stale. Request a new score individually. Restoring matching settings reuses the corresponding assessment. Existing 70/30 assessments are retained under the defaults.
+Scores are estimates. **View details** opens a side panel with evidence, gaps, and previous assessments; close it to return to your results. A different profile version, job title or description, model, or scoring configuration makes a score stale. Request a new score individually. Restoring matching settings reuses the corresponding assessment. Existing 70/30 assessments are retained under the defaults.
 
 ### AI usage limit
 

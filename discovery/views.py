@@ -183,7 +183,8 @@ def detail(request, pk):
     expire_interrupted_runs()
     posting = get_object_or_404(scored_postings(), pk=pk)
     assessment = Assessment.objects.filter(pk=posting.assessment_id).first()
-    template = 'assessment' if request.headers.get('X-Results') else 'detail'
+    fragment = request.headers.get('X-Results')
+    template = 'panel' if fragment == 'panel' else 'assessment' if fragment else 'detail'
     return render(request, f'discovery/{template}.html', {
         **score_context(), 'posting': posting, 'assessment': assessment, 'back_url': list_url(request),
         'previous': posting.assessments.exclude(pk=posting.assessment_id).order_by('-created_at'),
@@ -193,7 +194,10 @@ def detail(request, pk):
 @require_POST
 def save(request, pk):
     get_object_or_404(Posting, pk=pk)
-    return redirect(save_posting(pk))
+    application = save_posting(pk)
+    if request.headers.get('X-Results'):
+        return JsonResponse({'url': application.get_absolute_url()})
+    return redirect(application)
 
 
 @require_POST

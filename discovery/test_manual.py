@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from applications.models import Application
 from . import ai
 from .models import Assessment, Profile, Run, ScoringSettings
 from .providers import JSearchProvider, normalize
@@ -133,15 +134,38 @@ class ManualDiscoveryTests(TestCase):
         self.assertEqual(self.client.post(reverse('discovery:retry', args=[first.pk])).status_code, 404)
         assess.assert_called_once()
 
-    def test_job_details_open_in_new_tab(self):
-        Assessment.objects.create(posting=self.job, cache_key='tab', profile_version=1,
-            content_hash=self.job.content_hash, model='test-model', rubric=ai.LEGACY_RUBRIC,
-            skills_points=50, experience_points=23, score=73, explanation='Score')
+    def test_result_links_open_panel_with_full_page_fallback(self):
         page = self.client.get(self.list_url).content.decode()
         links = [tag for tag in re.findall(r'<a [^>]*>', page) if f'href="{self.detail_url}?' in tag]
-        self.assertEqual(len(links), 3)  # Title, score and View details.
+        self.assertEqual(len(links), 2)  # Title and View details; the score link needs a score.
         for link in links:
-            self.assertIn('target="_blank"', link)
+            self.assertIn(f'data-panel="{self.job.pk}"', link)
+        self.assertIn('id="job-panel"', page)
+
+    def test_panel_fragment_is_separate_from_page_and_assessment(self):
+        self.job.description = '<script>alert(1)</script>'
+        self.job.save()
+        panel = self.client.get(self.detail_url, HTTP_X_RESULTS='panel')
+        self.assertContains(panel, '&lt;script&gt;')
+        for text in ['<script>', '<html', 'id="job-results"', 'id="job-error"']:
+            self.assertNotContains(panel, text)
+        self.assertContains(panel, 'Score with AI')
+        self.assertContains(panel, f'href="{self.detail_url}" target="_blank"')
+        page = self.client.get(self.detail_url)
+        self.assertContains(page, '<html')
+        self.assertContains(page, 'id="job-results"', count=1)
+        self.assertNotContains(self.client.get(self.detail_url, HTTP_X_RESULTS='1'), 'Job description')
+
+    def test_panel_save_stays_on_page_and_is_idempotent(self):
+        url = reverse('discovery:save', args=[self.job.pk])
+        first = self.client.post(url, HTTP_X_RESULTS='1')
+        self.assertEqual(first.status_code, 200)
+        application = Application.objects.get()
+        self.assertEqual(first.json(), {'url': application.get_absolute_url()})
+        self.assertEqual(self.client.post(url, HTTP_X_RESULTS='1').json(), first.json())
+        self.assertEqual(Application.objects.count(), 1)
+        self.assertContains(self.client.get(self.detail_url, HTTP_X_RESULTS='panel'), 'View saved application')
+        self.assertRedirects(self.client.post(url), application.get_absolute_url())
 
     def test_original_score_remains_current_under_defaults(self):
         Assessment.objects.create(posting=self.job, cache_key='original', profile_version=1,
