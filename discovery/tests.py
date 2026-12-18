@@ -20,7 +20,7 @@ from .models import Profile, Posting, Assessment, Run
 from .providers import JSearchProvider, normalize
 from .resumes import resume_text
 from .services import (enqueue_search, enqueue_score, save_posting, scored_postings, persist_posting,
-                       work_once, expire_interrupted_runs, assessment_key)
+                       work_once, assessment_key)
 from .utils import canonical_url
 
 

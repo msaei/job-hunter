@@ -57,11 +57,15 @@ Search results default to your latest search. Open a previous search or switch t
 
 Each **Score with AI** click queues only the selected job. You can queue several different jobs. Duplicate clicks reuse pending or current scores. New scores combine two independent ratings out of 100 using the weights in **Settings** (default 70% skills, 30% experience). Preview the full system prompt without making a model request. Changes to the scoring instructions or weights affect future requests, including retries. Jobs already queued use the settings and confirmed profile from the time of the click.
 
-Scores are estimates. View details for evidence, gaps, and previous assessments. A different profile version, job content, model, or scoring configuration makes a score stale. Request a new score individually. Restoring matching settings reuses the corresponding assessment. Existing 70/30 assessments are retained under the defaults.
+Scores are estimates. View details for evidence, gaps, and previous assessments. A different profile version, job title or description, model, or scoring configuration makes a score stale. Request a new score individually. Restoring matching settings reuses the corresponding assessment. Existing 70/30 assessments are retained under the defaults.
+
+### AI usage limit
+
+Settings shows today's AI calls and tokens. `AI_DAILY_CALL_LIMIT` in `.env` (default 50) caps résumé extraction and scoring together; failed calls count, and the count resets at local midnight. Use 0 to block AI calls. Restart the server and worker after changing it. A call that the OpenAI client retries automatically counts once, so also set a spending limit in your OpenAI account.
 
 ### Recovery and verification
 
-Restart the server and worker after upgrading and applying migrations. One worker processes the queue in order. Searches are limited to one active search at a time. Interrupted runs become retryable after five minutes. Retry a failed score from its job, or retry a failed search to fetch pages again using JSearch credits. Partial results remain available. Jobs without a description cannot be scored.
+Restart the server and worker after upgrading and applying migrations. One worker processes the queue in order. Searches are limited to one active search at a time. Interrupted runs become retryable after five minutes. A search that is still queued can be cancelled. Unexpected errors are logged to the terminal by type and code location, without personal data. Retry a failed score from its job, or retry a failed search to fetch pages again using JSearch credits. Partial results remain available. Jobs without a description cannot be scored.
 
 To verify, find jobs and check that new jobs are unscored. Filter by company, score one result, then open its details and return to the same filters. Save twice and verify only one application exists. Automated tests mock both APIs.
 
@@ -74,6 +78,10 @@ Supported formats: PDF, HTML/HTM, DOCX, PNG, JPG/JPEG, WEBP, EML, MSG, and TXT; 
 Files live in the ignored `media/` directory; metadata lives in SQLite. Back up **both** `media/` and `db.sqlite3` to preserve attachments. Removal requires checking a confirmation box and permanently deletes the attachment and its file. Downloads use application routes rather than a public media directory; the local app still has no login.
 
 This is a local, single-user development app. Application pages do not require login. Bind the development server to localhost; authentication and production settings are required before hosting it.
+
+## Status history
+
+Each application page lists its status changes with dates, including changes made by CSV import. Recording starts with this version; earlier changes are not reconstructed.
 
 ## CSV import and export
 
@@ -90,9 +98,14 @@ Potential spreadsheet formulas and leading apostrophes are escaped with an apost
 ## Validation
 
 ```sh
+pip install -r requirements-dev.txt
+ruff check .
 python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
+
+GitHub Actions runs the same commands on pull requests and on pushes to `main`. `requirements.txt` pins exact versions; update them deliberately and rerun the tests.
 
 Attachment tests use temporary file storage and cover upload validation, version preservation, downloads, application association, and confirmed removal.
 
