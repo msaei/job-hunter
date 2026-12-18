@@ -41,3 +41,8 @@ class EnvironmentSettingsTests(SimpleTestCase):
     def test_local_model_replaces_stale_reloader_value(self):
         loaded = self.load_settings('OPENAI_MODEL=gpt-5.4-mini\n', {'OPENAI_MODEL': 'gpt-5-mini'})
         self.assertEqual(loaded['OPENAI_MODEL'], 'gpt-5.4-mini')
+
+    def test_daily_ai_limit_default_blank_and_zero(self):
+        for text, expected in [(None, 50), ('AI_DAILY_CALL_LIMIT=\n', 50), ('AI_DAILY_CALL_LIMIT=0\n', 0)]:
+            with self.subTest(text=text):
+                self.assertEqual(self.load_settings(text)['AI_DAILY_CALL_LIMIT'], expected)

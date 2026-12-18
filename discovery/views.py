@@ -264,5 +264,6 @@ def preferences(request):
     return render(request, 'discovery/settings.html', {
         'form': form, 'preview': ai.scoring_snapshot(options), 'preview_open': action == 'preview',
         'model': settings.OPENAI_MODEL, 'sources': sources, 'fixed_rules': ai.OUTPUT_RULES + ai.DOCUMENT_RULES,
+        'usage': ai.usage_today(), 'daily_limit': settings.AI_DAILY_CALL_LIMIT,
         'configured': bool(settings.JSEARCH_API_KEY), 'ai_configured': bool(settings.OPENAI_API_KEY),
     })

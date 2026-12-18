@@ -101,6 +101,7 @@ class ManualDiscoveryTests(TestCase):
         client.assert_not_called()
         parse = client.return_value.responses.parse
         parse.return_value.status = 'completed'
+        parse.return_value.usage = None
         parse.return_value.output_parsed = match()
         work_once()
         self.assertEqual(parse.call_args.kwargs['input'][0]['content'], prompt)

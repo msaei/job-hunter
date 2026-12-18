@@ -281,7 +281,7 @@ class DiscoveryTests(TestCase):
         self.assertFalse(Run.objects.exists())
 
 
-class ResumeAndProviderTests(SimpleTestCase):
+class ResumeAndProviderTests(TestCase):
     def test_resume_validation_and_plain_text_formats(self):
         for filename in ['resume.exe', 'resume.zip']:
             form = ResumeForm({}, {'file': SimpleUploadedFile(filename, b'example')})
@@ -382,14 +382,14 @@ class ResumeAndProviderTests(SimpleTestCase):
     def test_ai_structured_response_disables_storage_and_handles_refusal(self, client):
         response = client.return_value.responses.parse
         response.return_value = SimpleNamespace(status='completed', output_parsed=match())
-        result = ai.structured_response(ai.MatchResult, 'Instructions', {'job': 'untrusted'})
+        result = ai.structured_response(ai.MatchResult, 'Instructions', {'job': 'untrusted'}, purpose='score')
         self.assertEqual(result.skills_points, 95)
         self.assertFalse(response.call_args.kwargs['store'])
         self.assertNotIn('tools', response.call_args.kwargs)
         self.assertEqual(response.call_args.kwargs['text_format'], ai.MatchResult)
         response.return_value = SimpleNamespace(status='completed', output_parsed=None)
         with self.assertRaises(ai.ServiceError):
-            ai.structured_response(ai.MatchResult, 'Instructions', {})
+            ai.structured_response(ai.MatchResult, 'Instructions', {}, purpose='score')
         with self.assertRaises(ValidationError):
             ai.MatchResult(**(match().model_dump() | {'skills_points': 101}))
         with self.assertRaises(ValidationError):
@@ -444,7 +444,7 @@ connections.close_all()
 
 
 @override_settings(OPENAI_API_KEY='test-only', OPENAI_MODEL='gpt-5.4-mini')
-class OpenAIErrorTests(SimpleTestCase):
+class OpenAIErrorTests(TestCase):
     @patch('discovery.ai.OpenAI')
     def test_provider_errors_show_specific_safe_messages(self, client):
         import httpx
@@ -465,12 +465,12 @@ class OpenAIErrorTests(SimpleTestCase):
             with self.subTest(status=status, code=code):
                 client.return_value.responses.parse.side_effect = error
                 with self.assertRaises(ai.ServiceError) as caught:
-                    ai.structured_response(ai.MatchResult, 'Assess', {})
+                    ai.structured_response(ai.MatchResult, 'Assess', {}, purpose='score')
                 self.assertIn(expected, str(caught.exception))
                 self.assertNotIn('private-key-and-resume', str(caught.exception))
         for error, expected in [(APITimeoutError(request=request), 'timed out'),
                                 (APIConnectionError(request=request), 'Could not connect')]:
             client.return_value.responses.parse.side_effect = error
             with self.assertRaises(ai.ServiceError) as caught:
-                ai.structured_response(ai.MatchResult, 'Assess', {})
+                ai.structured_response(ai.MatchResult, 'Assess', {}, purpose='score')
             self.assertIn(expected, str(caught.exception))

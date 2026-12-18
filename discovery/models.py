@@ -100,3 +100,24 @@ class PostingSource(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['posting', 'publisher'], name='unique_posting_source')]
+
+
+class AIUsage(models.Model):
+    """One row per OpenAI request, written before the call so crashes still count."""
+    class Purpose(models.TextChoices):
+        EXTRACT = 'extract', 'Résumé extraction'
+        SCORE = 'score', 'Job scoring'
+
+    class Outcome(models.TextChoices):
+        STARTED = 'started', 'Started'
+        SUCCESS = 'success', 'Success'
+        FAILED = 'failed', 'Failed'
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    purpose = models.CharField(max_length=20, choices=Purpose.choices)
+    model = models.CharField(max_length=200)
+    outcome = models.CharField(max_length=20, choices=Outcome.choices, default=Outcome.STARTED)
+    # Unknown when a request fails before OpenAI reports usage.
+    input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    latency_ms = models.PositiveIntegerField(null=True, blank=True)

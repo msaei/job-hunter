@@ -4,6 +4,7 @@
 <nav class="job-tabs"><a href="#scoring">AI scoring</a><a href="#sources">Job data sources</a></nav>
 <section class="panel" id="scoring">
   <div class="job-bar"><h2>AI scoring</h2><span class="pill">{{ model }} · {% if ai_configured %}Key configured{% else %}Key missing{% endif %}</span></div>
+  <p>Today: {{ usage.calls }} of {{ daily_limit }} AI calls used{% if usage.failed %} ({{ usage.failed }} failed){% endif %} · {{ usage.input_tokens }} input / {{ usage.output_tokens }} output tokens. Includes résumé extraction. Change the limit with AI_DAILY_CALL_LIMIT in .env.</p>
   <p>These instructions apply when you choose a job to score. Changing them or the weights marks scores from different settings as stale. No jobs are scored automatically.</p>
   <form method="post">
     {% csrf_token %}{{ form.non_field_errors }}

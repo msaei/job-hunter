@@ -50,3 +50,13 @@ OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
 OPENAI_MODEL = (dotenv_values(BASE_DIR / '.env').get('OPENAI_MODEL')
                 or os.environ.get('OPENAI_MODEL') or 'gpt-5.4-mini')
 JSEARCH_API_KEY = os.environ.get('JSEARCH_API_KEY', '')
+# Includes failed calls and resets at local midnight. Set to 0 to block all AI calls.
+AI_DAILY_CALL_LIMIT = int(os.environ.get('AI_DAILY_CALL_LIMIT') or 50)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'plain': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'}},
+    'handlers': {'discovery_console': {'class': 'logging.StreamHandler', 'formatter': 'plain'}},
+    'loggers': {'discovery': {'handlers': ['discovery_console'], 'level': 'INFO'}},
+}

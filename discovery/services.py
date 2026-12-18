@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 from functools import wraps
 from django.conf import settings
@@ -7,8 +8,10 @@ from django.utils import timezone
 from . import ai
 from .models import Profile, Posting, Assessment, Run, ScoringSettings, PostingSource
 from .providers import JSearchProvider, normalize
-from .utils import canonical_url, content_hash, digest
+from .utils import canonical_url, content_hash, describe_error, digest
 from applications.models import Application
+
+logger = logging.getLogger(__name__)
 
 
 def profile_facts(profile):
@@ -213,7 +216,8 @@ def process_run(run):
     except ai.ServiceError as exc:
         heartbeat(run, state=Run.State.FAILED, finished_at=timezone.now(),
                   failed_count=1, message=str(exc))
-    except Exception:
+    except Exception as exc:
+        logger.error('Run %s (%s) failed: %s', run.pk, run.kind, describe_error(exc))
         heartbeat(run, state=Run.State.FAILED, finished_at=timezone.now(),
                   message='Processing stopped unexpectedly. Fetched jobs are preserved. Retry when ready.')
     else:

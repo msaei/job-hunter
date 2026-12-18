@@ -1,5 +1,7 @@
 import hashlib
 import json
+import traceback
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from django.core.validators import URLValidator
 from django.core.exceptions import ValidationError
@@ -36,3 +38,9 @@ def content_hash(role, description):
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def describe_error(error):
+    """Exception type and code locations only: messages may contain keys or personal data."""
+    frames = traceback.extract_tb(error.__traceback__)[-4:]
+    return type(error).__name__ + ' at ' + ' > '.join(f'{Path(f.filename).name}:{f.lineno}' for f in frames)
