@@ -20,5 +20,6 @@
     {{ form.as_p }}
     <button type="submit">Confirm profile</button>
   </form>
+  {% if has_draft %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="discard"><p><button type="submit">Discard draft</button> <span class="muted">Returns to your saved profile.</span></p></form>{% endif %}
 </div>
 {% endblock %}

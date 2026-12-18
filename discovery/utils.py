@@ -29,5 +29,10 @@ def canonical_url(value):
                        urlencode(sorted(query)), ''))
 
 
+def content_hash(role, description):
+    """Identify the posting content sent for scoring; other fields never make a score stale."""
+    return digest({'role': role, 'description': description})
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

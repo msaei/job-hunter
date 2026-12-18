@@ -10,6 +10,7 @@ urlpatterns = [
     path('rescore/', views.rescore, name='rescore'),
     path('runs/<int:pk>/progress/', views.progress, name='progress'),
     path('runs/<int:pk>/retry/', views.retry, name='retry'),
+    path('runs/<int:pk>/cancel/', views.cancel, name='cancel'),
     path('<int:pk>/', views.detail, name='detail'),
     path('<int:pk>/save/', views.save, name='save'),
 ]

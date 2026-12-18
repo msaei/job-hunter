@@ -46,6 +46,12 @@ class AttachmentTests(TestCase):
                 self.assertEqual(self.upload(name, content).status_code, 400)
         self.assertEqual(Attachment.objects.count(), 0)
 
+    def test_missing_file_does_not_break_application_page(self):
+        self.upload()
+        Path(Attachment.objects.get().file.path).unlink()
+        response = self.client.get(self.application.get_absolute_url())
+        self.assertContains(response, 'File missing')
+
     def test_same_filename_keeps_both_versions(self):
         self.upload()
         self.upload(content=b'another version')

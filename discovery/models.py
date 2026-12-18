@@ -61,6 +61,7 @@ class Run(models.Model):
         RUNNING = 'running', 'Running'
         COMPLETE = 'complete', 'Complete'
         FAILED = 'failed', 'Failed'
+        CANCELLED = 'cancelled', 'Cancelled'
 
     kind = models.CharField(max_length=20, default='search')
     scoring = models.JSONField(default=dict)

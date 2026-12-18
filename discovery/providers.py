@@ -9,7 +9,7 @@ from django.conf import settings
 from django.utils.dateparse import parse_datetime
 from .ai import ServiceError
 from .resumes import html_text
-from .utils import safe_url, canonical_url, digest
+from .utils import safe_url, canonical_url, content_hash
 
 
 class JSearchProvider:
@@ -118,4 +118,4 @@ def normalize(raw):
                   work_style=work_style, employment_type=employment)
     return dict(fields, provider_id=provider_id, url=url, canonical_url=canonical_url(url),
                 publisher=string('job_publisher', 200), source_links=links, posted_at=posted_at,
-                content_hash=digest(fields))
+                content_hash=content_hash(role, description))

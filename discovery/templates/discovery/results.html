@@ -6,15 +6,16 @@
 {% endif %}
 {% if active_search %}
 <p data-pending data-search role="status">Search {{ active_search.get_state_display|lower }} · {{ active_search.total }} found. {% if active_search.state == 'queued' %}Waiting for the discovery worker.{% endif %}</p>
+{% if active_search.state == 'queued' %}<form method="post" action="{% url 'discovery:cancel' active_search.pk %}">{% csrf_token %}<button class="secondary">Cancel search</button></form>{% endif %}
 {% endif %}
 {% if selected_run %}
 <div class="job-bar">
   <strong>{{ selected_run.parameters.query }} · {{ selected_run.parameters.location|default:selected_run.parameters.country }}</strong>
-  {% if selected_run.state == 'failed' %}
+  {% if selected_run.state == 'failed' or selected_run.state == 'cancelled' %}
   <form method="post" action="{% url 'discovery:retry' selected_run.pk %}">{% csrf_token %}<button>Retry search</button></form>
   {% endif %}
 </div>
-{% if selected_run.state == 'failed' %}<p role="alert">{{ selected_run.message }}</p>{% endif %}
+{% if selected_run.state == 'failed' or selected_run.state == 'cancelled' %}<p role="alert">{{ selected_run.message }}</p>{% endif %}
 {% endif %}
 {{ filter_form.errors }}
 <div class="job-bar">

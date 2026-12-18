@@ -29,6 +29,8 @@ class PlainHTML(HTMLParser):
 def html_text(value):
     parser = PlainHTML()
     parser.feed(value)
+    # Flush buffered text; input ending in an ampersand term such as 'AT&T' is held back otherwise.
+    parser.close()
     return ''.join(parser.parts).strip()
 
 

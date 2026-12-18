@@ -7,7 +7,7 @@ from django.utils import timezone
 from . import ai
 from .models import Profile, Posting, Assessment, Run, ScoringSettings, PostingSource
 from .providers import JSearchProvider, normalize
-from .utils import canonical_url, digest
+from .utils import canonical_url, content_hash, digest
 from applications.models import Application
 
 
@@ -80,14 +80,25 @@ def enqueue_score(pk):
         raise ai.ServiceError('No description available.')
     if posting.assessment_id:
         return None
-    pending = Run.objects.filter(kind='score', postings=posting, state__in=ACTIVE).first()
-    if pending:
-        return pending
+    scoring = ai.scoring_snapshot(scoring_settings())
+    pending = Run.objects.filter(kind='score', postings=posting, state__in=ACTIVE)
+    for run in pending:
+        if (run.profile_version, run.model, run.scoring) == (profile.version, settings.OPENAI_MODEL, scoring):
+            return run
+    # Outdated queued requests would pay for a score that is already stale.
+    pending.filter(state=Run.State.QUEUED).update(
+        state=Run.State.CANCELLED, finished_at=timezone.now(), message='Replaced by a newer request.')
     run = Run.objects.create(kind='score', total=1, model=settings.OPENAI_MODEL,
                              profile_version=profile.version, profile_facts=profile_facts(profile),
-                             scoring=ai.scoring_snapshot(scoring_settings()))
+                             scoring=scoring)
     run.postings.add(posting)
     return run
+
+
+def cancel_search(pk):
+    # Conditional update: a search the worker has already claimed is left alone.
+    return Run.objects.filter(pk=pk, kind='search', state=Run.State.QUEUED).update(
+        state=Run.State.CANCELLED, finished_at=timezone.now(), message='Search cancelled.') == 1
 
 
 @serialized_profile_write
@@ -136,6 +147,10 @@ def persist_posting(fields):
     names = {fields['publisher'], *(link['publisher'] for link in fields['source_links'])}
     if posting:
         fields.pop('provider_id')
+        # A sparse refresh must not erase details collected earlier.
+        for name in ('description', 'url', 'canonical_url'):
+            fields[name] = fields[name] or getattr(posting, name)
+        fields['content_hash'] = content_hash(fields['role'], fields['description'])
         links = posting.source_links + fields['source_links']
         if posting.url and posting.url != fields['url']:
             links.append({'publisher': posting.publisher or 'Source', 'url': posting.url})

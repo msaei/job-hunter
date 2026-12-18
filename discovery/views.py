@@ -15,7 +15,7 @@ from . import ai
 from .forms import ProfileForm, ResumeForm, SearchForm, FilterForm, ScoringForm
 from .models import Profile, Posting, Run, Assessment, ScoringSettings, PostingSource
 from .resumes import resume_text
-from .services import (ACTIVE, enqueue_search, enqueue_score, save_posting, scored_postings,
+from .services import (ACTIVE, cancel_search, enqueue_search, enqueue_score, save_posting, scored_postings,
                        expire_interrupted_runs, scoring_settings)
 
 
@@ -26,6 +26,10 @@ def profile(request):
     initial = person.draft or None
     form = ProfileForm(instance=person, initial=initial)
     if request.method == 'POST':
+        if request.POST.get('action') == 'discard':
+            Profile.objects.filter(pk=1).update(draft={})
+            messages.success(request, 'Draft discarded. Your profile is unchanged.')
+            return redirect('discovery:profile')
         if request.POST.get('action') == 'extract':
             resume_form = ResumeForm(request.POST, request.FILES)
             if resume_form.is_valid():
@@ -212,8 +216,19 @@ def rescore(request):
 
 @require_POST
 def retry(request, pk):
-    previous = get_object_or_404(Run, pk=pk, kind='search', state=Run.State.FAILED)
+    previous = get_object_or_404(Run, pk=pk, kind='search',
+                                 state__in=[Run.State.FAILED, Run.State.CANCELLED])
     return start_search(request, previous.parameters)
+
+
+@require_POST
+def cancel(request, pk):
+    get_object_or_404(Run, pk=pk, kind='search')
+    if cancel_search(pk):
+        messages.success(request, 'Search cancelled.')
+    else:
+        messages.error(request, 'This search has already started or finished.')
+    return redirect(reverse('discovery:list', query={'run': pk}))
 
 
 @require_GET

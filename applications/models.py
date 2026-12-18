@@ -57,3 +57,11 @@ class Attachment(models.Model):
 
     class Meta:
         ordering = ['-uploaded_at', '-pk']
+
+    @property
+    def size(self):
+        """File size in bytes, or None when the file is missing from media storage."""
+        try:
+            return self.file.size
+        except (OSError, ValueError):
+            return None

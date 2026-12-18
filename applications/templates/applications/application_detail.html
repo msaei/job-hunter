@@ -19,8 +19,10 @@
   {% for attachment in object.attachments.all %}
   <div class="panel">
     <strong>{{ attachment.get_kind_display }}</strong><br>
-    <a href="{% url 'applications:download_attachment' object.pk attachment.pk %}">{{ attachment.original_name }}</a>
-    <br><small>{{ attachment.file.size|filesizeformat }} · {{ attachment.uploaded_at|date:'M j, Y, g:i a' }}</small>
+    {% with size=attachment.size %}
+    {% if size is None %}{{ attachment.original_name }}{% else %}<a href="{% url 'applications:download_attachment' object.pk attachment.pk %}">{{ attachment.original_name }}</a>{% endif %}
+    <br><small>{% if size is None %}File missing{% else %}{{ size|filesizeformat }}{% endif %} · {{ attachment.uploaded_at|date:'M j, Y, g:i a' }}</small>
+    {% endwith %}
     <form method="post" action="{% url 'applications:remove_attachment' object.pk attachment.pk %}">
       {% csrf_token %}
       <p><label><input style="width:auto" type="checkbox" name="confirm" required> Permanently remove this file</label></p>
