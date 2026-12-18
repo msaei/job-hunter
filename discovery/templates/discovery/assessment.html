@@ -1,0 +1,33 @@
+<div class="panel">
+  <h2>{% if assessment %}Fit: {{ assessment.score }}/100{% elif posting.has_assessment %}Fit assessment is stale{% else %}Not yet assessed{% endif %}</h2>
+  {% if assessment %}
+    {% if assessment.scoring %}
+    <p>Skills {{ assessment.skills_points }}/100 ({{ assessment.scoring.skills_weight }}%) · Experience {{ assessment.experience_points }}/100 ({{ assessment.scoring.experience_weight }}%)</p>
+    <details><summary>System prompt used for this score</summary><p class="text">{{ assessment.scoring.prompt }}</p></details>
+    {% else %}
+    <p>Skills: {{ assessment.skills_points }}/70 · Experience: {{ assessment.experience_points }}/30</p>
+    {% endif %}
+    <p class="text">{{ assessment.explanation }}</p>
+    <h3>Matched skills</h3><ul>{% for item in assessment.matched %}<li>{{ item }}</li>{% empty %}<li>No supported matches identified.</li>{% endfor %}</ul>
+    <h3>Supporting experience and evidence</h3><ul>{% for item in assessment.evidence %}<li>{{ item }}</li>{% empty %}<li>No supporting evidence returned.</li>{% endfor %}</ul>
+    <h3>Confirmed gaps</h3><ul>{% for item in assessment.gaps %}<li>{{ item }}</li>{% empty %}<li>No confirmed conflicts identified.</li>{% endfor %}</ul>
+    <h3>Needs verification</h3><ul>{% for item in assessment.unknowns %}<li>{{ item }}</li>{% empty %}<li>No missing evidence identified.</li>{% endfor %}</ul>
+    <p class="muted">AI estimate, not a hiring probability. Profile version {{ assessment.profile_version }} · {{ assessment.model }} · {{ assessment.created_at }}</p>
+  {% else %}<p>{% if posting.has_assessment %}Your profile, the posting, or the scoring configuration changed. Refresh the assessment to see a current score.{% else %}Run an assessment after confirming your profile. Jobs without descriptions cannot be assessed.{% endif %}</p>{% endif %}
+  {% if not assessment %}
+    {% if not profile.confirmed %}<p><a href="{% url 'discovery:profile' %}">Confirm your profile</a> before scoring.</p>{% endif %}
+    {% if not openai_configured %}<p>Configure the OpenAI key to score this job.</p>{% endif %}
+    {% include 'discovery/score_button.html' %}
+  {% endif %}
+  {% if previous %}
+    <details><summary>Previous assessments</summary>
+    {% for old in previous %}
+      <h3>{{ old.score }}/100 · {{ old.created_at }}</h3>
+      <p>{{ old.explanation }}</p>
+      {% if old.scoring %}
+        <details><summary>Prompt and weights · {{ old.scoring.skills_weight }}% skills / {{ old.scoring.experience_weight }}% experience</summary><p class="text">{{ old.scoring.prompt }}</p></details>
+      {% else %}<small>Original rubric · 70% skills / 30% experience</small>{% endif %}
+    {% endfor %}
+    </details>
+  {% endif %}
+</div>

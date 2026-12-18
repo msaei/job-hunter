@@ -1,0 +1,42 @@
+main h1 { margin: 0 0 12px; }
+main h2 { font-size: 1.25rem; margin: 8px 0; }
+.job-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px,1fr)); gap: 12px; align-items: end; }
+.job-grid > * { min-width: 0; }
+.job-grid label { font-size: .87rem; margin-bottom: 4px; }
+.job-grid input, .job-grid select, .job-grid button { height: 44px; padding: 8px; }
+.search-box .job-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.field-query { grid-column: span 2; }
+.job-bar, .job-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.job-bar { justify-content: space-between; margin: 12px 0; }
+.job-tabs { margin: 12px 0; gap: 18px; }
+.job-tabs a { text-decoration: none; border-bottom: 3px solid transparent; padding: 6px 0; }
+.job-tabs [aria-current] { border-color: #146455; font-weight: 650; }
+.job-bar select { max-width: min(100%,340px); width: auto; }
+.job-bar form { max-width: 100%; margin: 0; }
+#job-filters { padding: 16px 20px 6px; }
+#date-fields { margin-top: 12px; max-width: 400px; }
+[hidden] { display: none !important; }
+details { margin: 14px 0; }
+summary { color: #146455; font-weight: 600; }
+details[open] > summary { margin-bottom: 12px; }
+.secondary { background: #e6f2ee; color: #135748; }
+.pill { background: #e1f2eb; color: #144f43; padding: 4px 10px; display: inline-block; border-radius: 6px; margin: 3px; overflow-wrap: anywhere; }
+.job-table { padding: 4px 12px; }
+.job-table th { font-size: .85rem; }
+.job-table td { overflow-wrap: anywhere; font-size: .93rem; }
+.job-table td:first-child { width: 30%; }
+.job-table td:nth-child(4) { width: 16%; }
+.job-table button, .job-bar button { padding: 7px 12px; }
+.job-title { font-weight: 650; }
+.job-table tr:last-child td { border-bottom: none; }
+time { font-size: .82rem; color: #546762; }
+[role=alert] { color: #982822; }
+@media(max-width: 780px) {
+  .search-box .job-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .job-table table, .job-table tbody { display: block; }
+  .job-table thead { position: absolute; clip-path: inset(100%); }
+  .job-table tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #d7dfda; padding: 12px 0; }
+  .job-table td, .job-table td:first-child, .job-table td:nth-child(4) { width: auto; border: 0; padding: 6px; }
+  .job-table td:first-child { grid-column: span 2; font-size: 1rem; }
+  .job-table td:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+}

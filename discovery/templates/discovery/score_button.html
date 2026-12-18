@@ -1,0 +1,11 @@
+{% if posting.score_state == 'queued' or posting.score_state == 'running' %}
+  <span data-pending role="status">{% if posting.score_state == 'queued' %}Queued{% else %}Scoring…{% endif %}</span>
+{% else %}
+  {% if posting.score_state == 'failed' %}<div role="alert"><small>Failed · {{ posting.score_message }}</small></div>{% elif posting.has_assessment %}<small>Stale</small>{% endif %}
+  {% if posting.description %}
+    <form class="score-form" method="post" action="{% url 'discovery:rescore' %}">
+      {% csrf_token %}<input type="hidden" name="posting" value="{{ posting.pk }}">
+      <button {% if not profile.confirmed or not openai_configured %}disabled{% endif %}>{% if posting.score_state == 'failed' %}Retry AI score{% elif posting.has_assessment %}Rescore with AI{% else %}Score with AI{% endif %}</button>
+    </form>
+  {% else %}<small>No description to score</small>{% endif %}
+{% endif %}
