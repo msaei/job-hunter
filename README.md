@@ -63,6 +63,10 @@ Scores are estimates. View details for evidence, gaps, and previous assessments.
 
 Settings shows today's AI calls and tokens. `AI_DAILY_CALL_LIMIT` in `.env` (default 50) caps résumé extraction and scoring together; failed calls count, and the count resets at local midnight. Use 0 to block AI calls. Restart the server and worker after changing it. A call that the OpenAI client retries automatically counts once, so also set a spending limit in your OpenAI account.
 
+### Archiving and removing jobs
+
+Choose **×** on a result to remove a job that is not relevant, or tick several jobs to remove, archive or save them together. **Archived** and **Removed** have their own tabs, where jobs can be restored. Nothing is deleted: scores and saved applications are kept, and later searches leave these jobs hidden. The same job reposted with a different ID and link counts as a new job. Removing a job cancels its score request if it is still queued.
+
 ### Recovery and verification
 
 Restart the server and worker after upgrading and applying migrations. One worker processes the queue in order. Searches are limited to one active search at a time. Interrupted runs become retryable after five minutes. A search that is still queued can be cancelled. Unexpected errors are logged to the terminal by type and code location, without personal data. Retry a failed score from its job, or retry a failed search to fetch pages again using JSearch credits. Partial results remain available. Jobs without a description cannot be scored.

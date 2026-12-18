@@ -15,7 +15,8 @@ from . import ai
 from .forms import ProfileForm, ResumeForm, SearchForm, FilterForm, ScoringForm
 from .models import Profile, Posting, Run, Assessment, ScoringSettings, PostingSource
 from .resumes import resume_text
-from .services import (ACTIVE, cancel_search, enqueue_search, enqueue_score, save_posting, scored_postings,
+from .services import (ACTIVE, cancel_search, enqueue_search, enqueue_score, save_posting, save_postings,
+                       scored_postings, set_disposition,
                        expire_interrupted_runs, scoring_settings)
 
 
@@ -114,9 +115,10 @@ def listing(request):
     valid = form.is_valid()
     data = form.cleaned_data
     selected = None
-    if data.get('scope') != 'all':
+    show = data.get('show', '')
+    if data.get('scope') != 'all' and not show:
         selected = get_object_or_404(searches, pk=data['run']) if data.get('run') else searches.first()
-    jobs = scored_postings().prefetch_related('sources')
+    jobs = scored_postings().filter(disposition=show).prefetch_related('sources')
     if selected:
         jobs = jobs.filter(runs=selected)
     jobs = filter_jobs(jobs, data) if valid else jobs.none()
@@ -147,7 +149,8 @@ def listing(request):
         page_obj=Paginator(jobs, 25).get_page(request.GET.get('page')), chips=chips,
         filter_query=params.urlencode(), selected_run=selected, recent_runs=searches.defer('profile_facts'),
         active_search=searches.filter(state__in=ACTIVE).first(),
-        jsearch_configured=bool(settings.JSEARCH_API_KEY),
+        jsearch_configured=bool(settings.JSEARCH_API_KEY), show=show,
+        hidden_count=selected.postings.exclude(disposition='').count() if selected else 0,
     )
     context['refresh_choices'] = request.headers.get('X-Results') == 'search'
     template = 'results' if request.headers.get('X-Results') else 'list'
@@ -174,7 +177,7 @@ def start_search(request, parameters):
 
 
 def list_url(request):
-    query = request.GET.get('filters', '')
+    query = request.POST.get('filters') or request.GET.get('filters', '')
     return reverse('discovery:list', query=QueryDict(query))
 
 
@@ -194,6 +197,50 @@ def detail(request, pk):
 def save(request, pk):
     get_object_or_404(Posting, pk=pk)
     return redirect(save_posting(pk))
+
+
+BULK_ACTIONS = {
+    'remove': (Posting.Disposition.REMOVED, 'removed'),
+    'archive': (Posting.Disposition.ARCHIVED, 'archived'),
+    'restore': (Posting.Disposition.ACTIVE, 'restored'),
+    'save': (None, 'saved to applications'),
+}
+BULK_LIMIT = 25  # One page of results.
+
+
+@require_POST
+def bulk(request):
+    # A row's remove button acts on that row only, whatever else is ticked.
+    single = request.POST.get('remove')
+    action = 'remove' if single else request.POST.get('action')
+    ids = {single} if single else set(request.POST.getlist('posting'))
+    error = ''
+    if action not in BULK_ACTIONS:
+        error = 'Choose an action.'
+    elif not 1 <= len(ids) <= BULK_LIMIT:
+        error = f'Select between 1 and {BULK_LIMIT} jobs.'
+    elif not all(re.fullmatch(r'[0-9]{1,18}', pk) for pk in ids):
+        error = 'Choose valid jobs.'
+    else:
+        roles = dict(Posting.objects.filter(pk__in=ids).order_by('pk').values_list('pk', 'role'))
+        if len(roles) != len({int(pk) for pk in ids}):
+            error = 'Some jobs no longer exist. Reload and try again.'
+    if error:
+        if request.headers.get('X-Results'):
+            return JsonResponse({'error': error}, status=400)
+        messages.error(request, error)
+        return redirect(list_url(request))
+    disposition, done = BULK_ACTIONS[action]
+    if action == 'save':
+        save_postings(list(roles))
+    else:
+        set_disposition(list(roles), disposition)
+    subject = f'“{next(iter(roles.values()))}”' if len(roles) == 1 else f'{len(roles)} jobs'
+    message = f'{subject} {done}.'
+    if request.headers.get('X-Results'):
+        return JsonResponse({'message': message, 'ids': list(roles)})
+    messages.success(request, message)
+    return redirect(list_url(request))
 
 
 @require_POST

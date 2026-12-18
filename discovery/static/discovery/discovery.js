@@ -6,6 +6,22 @@
   const find = document.getElementById('find-jobs');
   let poll, debounce, revision = 0;
   let currentUrl = new URL(location.href);
+  // Kept outside the page fragment, which is replaced while work is pending.
+  const picked = new Set();
+
+  function syncPicks() {
+    const boxes = [...results.querySelectorAll('.pick')];
+    const visible = new Set(boxes.map(box => box.value));
+    for (const id of picked) if (!visible.has(id)) picked.delete(id);
+    boxes.forEach(box => { box.checked = picked.has(box.value); });
+    const all = results.querySelector('#pick-all');
+    if (!all) return;
+    all.closest('label').hidden = false;
+    all.checked = picked.size === boxes.length;
+    all.indeterminate = picked.size > 0 && !all.checked;
+    results.querySelector('#pick-count').textContent = picked.size ? `${picked.size} selected` : '';
+    results.querySelectorAll('#bulk-form button').forEach(button => { button.disabled = !picked.size; });
+  }
 
   function showError(message) {
     error.textContent = message;
@@ -30,6 +46,7 @@
 
       // Only server-rendered, autoescaped fragments from the same Django view.
       results.innerHTML = html;
+      syncPicks();
       const choices = results.querySelector('#new-choices')?.content;
       if (choices) {
         const publisher = filters.elements.publisher;
@@ -70,6 +87,7 @@
         if (value) url.searchParams.set(key, value);
       }
       currentUrl = url;
+      picked.clear();
       history.replaceState(null, '', url);
       refresh(url);
     }
@@ -84,6 +102,86 @@
       clearTimeout(debounce);
       applyFilters();
     });
+  }
+
+  const notice = document.getElementById('job-notice');
+  if (notice) {
+    const undo = document.getElementById('notice-undo');
+    let undoData;
+
+    async function postBulk(data) {
+      error.hidden = true;
+      try {
+        const response = await fetch(undo.dataset.url, {method: 'POST', body: data, headers: {'X-Results': '1'}});
+        const reply = await response.json();
+        if (response.ok) return reply;
+        showError(reply.error || 'Could not update these jobs.');
+      } catch {
+        showError('Could not confirm the change. Reload to see the current list.');
+      }
+      error.scrollIntoView({block: 'nearest'});
+    }
+
+    function showNotice(message, undoable) {
+      notice.querySelector('[role=status]').textContent = message;
+      undo.hidden = !undoable;
+      notice.hidden = false;
+    }
+
+    results.addEventListener('change', event => {
+      const box = event.target;
+      if (box.id === 'pick-all') {
+        results.querySelectorAll('.pick').forEach(item => picked[box.checked ? 'add' : 'delete'](item.value));
+      } else if (box.matches('.pick')) {
+        picked[box.checked ? 'add' : 'delete'](box.value);
+      } else return;
+      syncPicks();
+    });
+    // Enter on a checkbox would otherwise trigger the first bulk action.
+    results.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && event.target.matches('.pick, #pick-all')) event.preventDefault();
+    });
+
+    results.addEventListener('submit', async event => {
+      const form = event.target;
+      const button = event.submitter;
+      if (form.id !== 'bulk-form' || !button) return;
+      event.preventDefault();
+      const row = button.matches('.remove-job');
+      const index = [...results.querySelectorAll('.remove-job')].indexOf(button);
+      const data = new FormData(form);
+      data.append(button.name, button.value);
+      const previous = {archived: 'archive', removed: 'remove'}[currentUrl.searchParams.get('show')] || 'restore';
+      button.disabled = true;
+      const reply = await postBulk(data);
+      if (!reply) {
+        button.disabled = false;
+        return;
+      }
+      if (row) picked.delete(button.value); else picked.clear();
+      undoData = new FormData();
+      undoData.append('csrfmiddlewaretoken', data.get('csrfmiddlewaretoken'));
+      undoData.append('action', previous);
+      reply.ids.forEach(id => undoData.append('posting', id));
+      showNotice(reply.message, button.value !== 'save');
+      await refresh(currentUrl);
+      // The clicked control is gone; keep keyboard users near where they were.
+      const rows = results.querySelectorAll('.remove-job');
+      const next = row && rows[Math.min(index, rows.length - 1)];
+      (next || document.getElementById('notice-close')).focus({preventScroll: true});
+    });
+
+    undo.addEventListener('click', async () => {
+      undo.disabled = true;
+      const reply = await postBulk(undoData);
+      undo.disabled = false;
+      if (!reply) return;
+      showNotice('Undone.', false);
+      document.getElementById('notice-close').focus({preventScroll: true});
+      await refresh(currentUrl);
+    });
+    document.getElementById('notice-close').addEventListener('click', () => { notice.hidden = true; });
+    syncPicks();
   }
 
   results.addEventListener('submit', async event => {

@@ -40,3 +40,9 @@ time { font-size: .82rem; color: #546762; }
   .job-table td:first-child { grid-column: span 2; font-size: 1rem; }
   .job-table td:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 }
+input.pick, #pick-all { width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; }
+.pick-all { margin: 0; font-weight: 400; }
+.job-table .remove-job { float: right; padding: 4px 11px; }
+#job-notice { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: calc(100% - 24px); padding: 10px 14px; background: white; border: 1px solid #9eafa7; border-radius: 8px; box-shadow: 0 4px 18px rgb(28 48 53 / .2); overflow-wrap: anywhere; }
+#job-notice button { padding: 6px 12px; }
+@media(max-width: 780px) { .job-table .remove-job { float: none; order: 1; margin-left: auto; } }

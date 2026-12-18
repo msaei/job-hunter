@@ -17,12 +17,23 @@
 </div>
 {% if selected_run.state == 'failed' or selected_run.state == 'cancelled' %}<p role="alert">{{ selected_run.message }}</p>{% endif %}
 {% endif %}
+{% if hidden_count %}<p class="muted">{{ hidden_count }} job{{ hidden_count|pluralize }} from this search {{ hidden_count|pluralize:'is,are' }} archived or removed.</p>{% endif %}
 {{ filter_form.errors }}
 <div class="job-bar">
   <h2 aria-live="polite">{{ page_obj.paginator.count }} job{{ page_obj.paginator.count|pluralize }}</h2>
   <div>{% for name, value in chips %}<span class="pill">{{ name }} · {{ value }}</span>{% endfor %}</div>
 </div>
 {% if page_obj %}
+<form id="bulk-form" class="job-bar" method="post" action="{% url 'discovery:bulk' %}">
+  {% csrf_token %}<input type="hidden" name="filters" value="{{ request.GET.urlencode }}">
+  <label class="pick-all" hidden><input type="checkbox" id="pick-all"> Select all on this page</label>
+  <div><span id="pick-count" class="muted"></span>
+    {% if show %}<button class="secondary" name="action" value="restore">Restore</button>{% endif %}
+    {% if not show %}<button class="secondary" name="action" value="archive">Archive</button>{% endif %}
+    {% if show != 'removed' %}<button class="secondary" name="action" value="remove">Remove</button>
+    <button class="secondary" name="action" value="save">Save to applications</button>{% endif %}
+  </div>
+</form>
 <div class="panel job-table">
 <table>
   <thead><tr><th>Role / company</th><th>Location / type</th><th>Source / posted</th><th>AI fit</th><th>Actions</th></tr></thead>
@@ -30,7 +41,7 @@
   {% for posting in page_obj %}
   {% url 'discovery:detail' posting.pk as detail_url %}
   <tr>
-    <td><a target="_blank" rel="noopener" class="job-title" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">{{ posting.role }}</a><br>{{ posting.company }}</td>
+    <td><input type="checkbox" class="pick" form="bulk-form" name="posting" value="{{ posting.pk }}" aria-label="Select {{ posting.role }} at {{ posting.company }}"> <a target="_blank" rel="noopener" class="job-title" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">{{ posting.role }}</a><br>{{ posting.company }}</td>
     <td>{{ posting.location|default:'Unknown' }}<br><small>{{ posting.work_style|default:'Unknown'|title }} · {{ posting.employment_type|default:'Unknown' }}</small></td>
     <td>{{ posting.publisher|default:'Unknown' }}{% for site in posting.sources.all %}{% if site.publisher != posting.publisher %}<br><small>{{ site.publisher }}</small>{% endif %}{% endfor %}<br>
       {% if posting.posted_at %}<time title="{{ posting.posted_at|date:'M j, Y H:i T' }}" datetime="{{ posting.posted_at|date:'c' }}">{{ posting.posted_at|timesince }} ago</time>{% else %}<small>Unknown date</small>{% endif %}
@@ -38,7 +49,7 @@
     <td>{% if posting.current_score != None %}
       <a target="_blank" rel="noopener" class="pill" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}#job-results" aria-label="View AI assessment for {{ posting.role }}">{{ posting.current_score }}/100</a>
     {% else %}{% include 'discovery/score_button.html' %}{% endif %}</td>
-    <td><a target="_blank" rel="noopener" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">View details</a>
+    <td>{% if show != 'removed' %}<button class="secondary remove-job" form="bulk-form" name="remove" value="{{ posting.pk }}" title="Not relevant: remove" aria-label="Remove {{ posting.role }} at {{ posting.company }}">×</button>{% endif %}<a target="_blank" rel="noopener" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">View details</a>
       {% if posting.application_id %}<br><a href="{{ posting.application.get_absolute_url }}">View saved application</a>
       {% else %}<form method="post" action="{% url 'discovery:save' posting.pk %}">{% csrf_token %}<button class="secondary" aria-label="Save {{ posting.role }} to applications">Save</button></form>{% endif %}
     </td>
@@ -48,7 +59,7 @@
 </table>
 </div>
 {% else %}
-<p class="panel">{% if chips %}No matches. Try clearing some filters.{% elif active_search %}Waiting for results…{% elif selected_run %}No jobs found. Try a broader search or a longer posting window.{% else %}Enter a role or keywords above to find jobs.{% endif %}</p>
+<p class="panel">{% if chips %}No matches. Try clearing some filters.{% elif show %}No {{ show }} jobs.{% elif hidden_count %}Every job from this search is archived or removed.{% elif active_search %}Waiting for results…{% elif selected_run %}No jobs found. Try a broader search or a longer posting window.{% else %}Enter a role or keywords above to find jobs.{% endif %}</p>
 {% endif %}
 {% if page_obj.has_other_pages %}<nav class="job-bar" aria-label="Job result pages">
 {% if page_obj.has_previous %}<a href="?{{ filter_query }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}

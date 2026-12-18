@@ -1,5 +1,5 @@
 from django import forms
-from .models import Profile
+from .models import Posting, Profile
 
 
 class ProfileForm(forms.ModelForm):
@@ -91,6 +91,7 @@ class FilterForm(forms.Form):
         ('yes', 'Saved'), ('no', 'Unsaved')])
     run = forms.IntegerField(required=False, min_value=1, widget=forms.HiddenInput)
     scope = forms.ChoiceField(required=False, choices=[('', 'Latest'), ('all', 'All')], widget=forms.HiddenInput)
+    show = forms.ChoiceField(required=False, choices=Posting.Disposition.choices, widget=forms.HiddenInput)
 
     def __init__(self, *args, publishers, **kwargs):
         super().__init__(*args, **kwargs)
