@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -131,6 +132,16 @@ class ManualDiscoveryTests(TestCase):
         self.assertContains(self.client.get(self.detail_url, HTTP_X_RESULTS='1'), 'Strong Python match')
         self.assertEqual(self.client.post(reverse('discovery:retry', args=[first.pk])).status_code, 404)
         assess.assert_called_once()
+
+    def test_job_details_open_in_new_tab(self):
+        Assessment.objects.create(posting=self.job, cache_key='tab', profile_version=1,
+            content_hash=self.job.content_hash, model='test-model', rubric=ai.LEGACY_RUBRIC,
+            skills_points=50, experience_points=23, score=73, explanation='Score')
+        page = self.client.get(self.list_url).content.decode()
+        links = [tag for tag in re.findall(r'<a [^>]*>', page) if f'href="{self.detail_url}?' in tag]
+        self.assertEqual(len(links), 3)  # Title, score and View details.
+        for link in links:
+            self.assertIn('target="_blank"', link)
 
     def test_original_score_remains_current_under_defaults(self):
         Assessment.objects.create(posting=self.job, cache_key='original', profile_version=1,
