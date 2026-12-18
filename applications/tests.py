@@ -7,7 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Application, Attachment
+from .models import Application, Attachment, StatusChange
 
 
 class AttachmentTests(TestCase):
@@ -224,3 +224,44 @@ class AppliedDateFilterTests(TestCase):
         response = self.client.get(reverse('applications:list'), {**params, 'page': 2})
         self.assertEqual(len(response.context['object_list']), 2)
         self.assertContains(response, 'applied_through=2026-11-16&amp;page=1')
+
+
+class StatusHistoryTests(TestCase):
+    def history(self, application):
+        return list(application.status_changes.order_by('pk').values_list('from_status', 'to_status'))
+
+    def test_form_records_creation_and_changes_only(self):
+        data = {'company': 'Example', 'role': 'Engineer', 'status': 'saved'}
+        self.client.post(reverse('applications:create'), data)
+        application = Application.objects.get()
+        url = reverse('applications:edit', args=[application.pk])
+        self.client.post(url, {**data, 'notes': 'No status change'})
+        self.client.post(url, {**data, 'status': 'applied'})
+        self.assertEqual(self.history(application), [('', 'saved'), ('saved', 'applied')])
+        page = self.client.get(application.get_absolute_url())
+        self.assertContains(page, 'Added as Saved')
+        self.assertContains(page, 'Saved → Applied')
+
+    def test_csv_update_is_recorded(self):
+        application = Application.objects.create(company='Example', role='Engineer')
+        text = f'id,company,role,status\n{application.pk},Example,Engineer,Offer\n'
+        url = reverse('applications:import_csv')
+        self.client.post(url, {'file': SimpleUploadedFile('a.csv', text.encode()), 'update_existing': 'on'})
+        self.client.post(url, {'action': 'confirm'})
+        self.assertEqual(self.history(application), [('', 'saved'), ('saved', 'offer')])
+
+    def test_unsaved_status_is_not_recorded(self):
+        application = Application.objects.create(company='Example', role='Engineer')
+        application.status = 'offer'
+        application.save(update_fields=['notes'])
+        self.assertEqual(self.history(application), [('', 'saved')])
+
+    def test_existing_application_starts_without_invented_history(self):
+        Application.objects.bulk_create([Application(company='Old', role='Engineer', status='applied')])
+        application = Application.objects.get()
+        self.assertContains(self.client.get(application.get_absolute_url()), 'No status changes recorded yet.')
+        application.status = 'rejected'
+        application.save()
+        self.assertEqual(self.history(application), [('applied', 'rejected')])
+        application.delete()
+        self.assertFalse(StatusChange.objects.exists())
