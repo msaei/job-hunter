@@ -30,15 +30,15 @@
   {% for posting in page_obj %}
   {% url 'discovery:detail' posting.pk as detail_url %}
   <tr>
-    <td><a data-panel="{{ posting.pk }}" class="job-title" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">{{ posting.role }}</a><br>{{ posting.company }}</td>
+    <td><a target="_blank" rel="noopener" class="job-title" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">{{ posting.role }}</a><br>{{ posting.company }}</td>
     <td>{{ posting.location|default:'Unknown' }}<br><small>{{ posting.work_style|default:'Unknown'|title }} · {{ posting.employment_type|default:'Unknown' }}</small></td>
     <td>{{ posting.publisher|default:'Unknown' }}{% for site in posting.sources.all %}{% if site.publisher != posting.publisher %}<br><small>{{ site.publisher }}</small>{% endif %}{% endfor %}<br>
       {% if posting.posted_at %}<time title="{{ posting.posted_at|date:'M j, Y H:i T' }}" datetime="{{ posting.posted_at|date:'c' }}">{{ posting.posted_at|timesince }} ago</time>{% else %}<small>Unknown date</small>{% endif %}
     </td>
     <td>{% if posting.current_score != None %}
-      <a data-panel="{{ posting.pk }}" class="pill" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}#job-results" aria-label="View AI assessment for {{ posting.role }}">{{ posting.current_score }}/100</a>
+      <a target="_blank" rel="noopener" class="pill" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}#job-results" aria-label="View AI assessment for {{ posting.role }}">{{ posting.current_score }}/100</a>
     {% else %}{% include 'discovery/score_button.html' %}{% endif %}</td>
-    <td><a data-panel="{{ posting.pk }}" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">View details</a>
+    <td><a target="_blank" rel="noopener" href="{{ detail_url }}?filters={{ request.GET.urlencode|urlencode:'' }}">View details</a>
       {% if posting.application_id %}<br><a href="{{ posting.application.get_absolute_url }}">View saved application</a>
       {% else %}<form method="post" action="{% url 'discovery:save' posting.pk %}">{% csrf_token %}<button class="secondary" aria-label="Save {{ posting.role }} to applications">Save</button></form>{% endif %}
     </td>

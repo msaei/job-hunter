@@ -86,7 +86,11 @@
     });
   }
 
-  async function submitForm(form, report, done) {
+  results.addEventListener('submit', async event => {
+    const form = event.target;
+    if (!form.matches('.score-form')) return;
+    event.preventDefault();
+    error.hidden = true;
     const button = form.querySelector('button');
     button.disabled = true;
     try {
@@ -94,96 +98,13 @@
         method: 'POST', body: new FormData(form), headers: {'X-Results': '1'}
       });
       const data = await response.json();
-      if (!response.ok) report(data.error || 'Could not complete this request.');
-      else await done();
+      if (!response.ok) showError(data.error || 'Could not queue this job.');
+      else await refresh(currentUrl);
     } catch {
-      report('Could not confirm the request. Reload to see its status.');
+      showError('Could not confirm the score request. Reload to see its status.');
     } finally {
       button.disabled = false;
     }
-  }
-
-  results.addEventListener('submit', event => {
-    if (!event.target.matches('.score-form')) return;
-    event.preventDefault();
-    error.hidden = true;
-    submitForm(event.target, showError, () => refresh(currentUrl));
   });
-
-  const panel = document.getElementById('job-panel');
-  if (panel) {
-    const body = document.getElementById('panel-body');
-    const panelError = document.getElementById('panel-error');
-    let opener, jobId, panelUrl = null, panelPoll, panelRevision = 0;
-
-    function showPanelError(message) {
-      panelError.textContent = message;
-      panelError.hidden = false;
-    }
-
-    async function loadPanel() {
-      const requestId = ++panelRevision;
-      clearTimeout(panelPoll);
-      try {
-        const response = await fetch(panelUrl, {headers: {'X-Results': 'panel'}, cache: 'no-store'});
-        if (!response.ok) throw new Error();
-        const html = await response.text();
-        if (requestId !== panelRevision) return;
-        const hadFocus = body.contains(document.activeElement);
-        const scroll = panel.scrollTop;
-        // Server-rendered, autoescaped fragment from the details view.
-        body.innerHTML = html;
-        panel.scrollTop = scroll;
-        panelError.hidden = true;
-        if (hadFocus) body.querySelector('h2').focus({preventScroll: true});
-      } catch {
-        if (requestId === panelRevision) showPanelError('Could not load this job. Check your connection and try again.');
-      } finally {
-        if (requestId === panelRevision && body.querySelector('[data-pending]')) {
-          panelPoll = setTimeout(loadPanel, 2500);
-        }
-      }
-    }
-
-    function closePanel() {
-      panelRevision++;
-      clearTimeout(panelPoll);
-      panelUrl = null;
-      panel.close();
-      // Polling may have replaced the link that opened the panel.
-      const target = opener.isConnected ? opener : results.querySelector(`[data-panel="${jobId}"]`);
-      target?.focus({preventScroll: true});
-    }
-
-    results.addEventListener('click', event => {
-      const link = event.target.closest('a[data-panel]');
-      // Leave modified clicks to the browser, for example Cmd-click for a new tab.
-      if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      opener = link;
-      jobId = link.dataset.panel;
-      panelUrl = link.href;
-      panelError.hidden = true;
-      body.textContent = 'Loading…';
-      panel.scrollTop = 0;
-      if (!panel.open) panel.show();
-      document.getElementById('panel-close').focus();
-      loadPanel();
-    });
-    document.getElementById('panel-close').addEventListener('click', closePanel);
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && panel.open) closePanel();
-    });
-    panel.addEventListener('submit', event => {
-      if (!event.target.matches('.score-form, .save-form')) return;
-      event.preventDefault();
-      panelError.hidden = true;
-      const url = panelUrl;
-      submitForm(event.target, message => { if (panelUrl === url) showPanelError(message); }, () => {
-        refresh(currentUrl);
-        if (panelUrl === url) return loadPanel();
-      });
-    });
-  }
   schedulePoll();
 })();
